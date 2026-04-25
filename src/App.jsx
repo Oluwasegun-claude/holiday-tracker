@@ -1,4 +1,30 @@
 import { useState, useEffect, useRef } from "react";
+import { supabase } from "./supabase";
+
+/* ─── COMPONENTS ─── */
+function Auth() {
+  const signInWithGoogle = () => supabase.auth.signInWithOAuth({ provider: 'google' });
+  const signInWithApple = () => supabase.auth.signInWithOAuth({ provider: 'apple' });
+
+  return (
+    <div className="auth-scr">
+      <div className="auth-card">
+        <h1 className="auth-h1">The Holiday Tracker</h1>
+        <p className="auth-p">Your editorial travel companion. Sign in to sync your itinerary and documents across devices.</p>
+        
+        <button className="auth-btn" onClick={signInWithGoogle}>
+          <img src="https://www.google.com/favicon.ico" alt="G" />
+          Continue with Google
+        </button>
+        
+        <button className="auth-btn" onClick={signInWithApple}>
+          <span></span>
+          Continue with Apple
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /* ─── SHIMS ─── */
 if (!window.storage) {
@@ -33,10 +59,39 @@ body{background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;fo
 
 @media (min-width: 1024px) {
   .app {
-    max-width: 450px;
+    max-width: 900px;
+    flex-direction: row;
+    height: 90dvh;
+    margin: 5dvh auto;
+    border-radius: 24px;
+    overflow: hidden;
     box-shadow: 0 0 100px rgba(0,0,0,0.5);
+    border: 1px solid var(--bd);
   }
+  .hdr {
+    width: 320px;
+    height: 100%;
+    border-right: 1px solid var(--bd);
+    border-bottom: none;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .hdr-top { flex-direction: column; gap: 20px; padding: 40px 30px; }
+  .tabs { flex-direction: column; padding: 0 15px; gap: 4px; }
+  .tab { padding: 12px 15px; border-bottom: none; border-left: 3px solid transparent; border-radius: 8px; }
+  .tab.on { border-left-color: var(--gold); background: rgba(196,147,58,0.05); }
+  .body { overflow-y: auto; padding: 40px; }
 }
+
+/* AUTH SCREEN */
+.auth-scr{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:40px;text-align:center;}
+.auth-card{background:var(--s2);border:1px solid var(--bd);padding:40px 30px;border-radius:24px;width:100%;max-width:400px;}
+.auth-h1{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;margin-bottom:8px;}
+.auth-p{color:var(--muted);font-size:13px;margin-bottom:32px;line-height:1.5;}
+.auth-btn{width:100%;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--s3);color:var(--cream);font-weight:500;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;margin-bottom:12px;transition:all .2s;}
+.auth-btn:hover{background:var(--bd);border-color:var(--gold);}
+.auth-btn img{width:18px;height:18px;}
+
 
 /* HEADER */
 .hdr{background:linear-gradient(170deg,#201610 0%,var(--bg) 100%);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:50;}
@@ -362,7 +417,15 @@ async function callClaude(messages, system) {
 
 /* ─── MAIN APP ─── */
 export default function App() {
+  const [session, setSession] = useState(null);
   const [tab, setTab] = useState("Overview");
+  // ... other states ...
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => setSession(session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setSession(session));
+    return () => subscription.unsubscribe();
+  }, []);
+
   const [checked, setChecked] = useState(new Set());
   const [openDays, setOpenDays] = useState(new Set(["01"]));
   const [gemFilter, setGemFilter] = useState("All");
@@ -496,6 +559,8 @@ export default function App() {
     } : {}),
   }).filter(([,v]) => v && v.trim && v.trim()) : [];
 
+  if (!session) return <><style>{FONTS + CSS}</style><Auth /></>;
+
   return (
     <>
       <style>{FONTS + CSS}</style>
@@ -509,7 +574,10 @@ export default function App() {
               <div className="dest">Tokyo, Japan</div>
               <div className="dest-sub">12 May – 21 May 2026 · 9 Nights</div>
             </div>
-            <div className="pill">18 Days Away</div>
+            <div style={{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:8}}>
+              <div className="pill">18 Days Away</div>
+              <button onClick={()=>supabase.auth.signOut()} style={{background:'none', border:'none', color:'var(--muted)', fontSize:10, textTransform:'uppercase', letterSpacing:'.1em', cursor:'pointer'}}>Sign Out</button>
+            </div>
           </div>
           <div className="tabs">
             {TABS.map(t => (
@@ -628,6 +696,15 @@ export default function App() {
 
           {/* ── DOCS ── */}
           {tab==="Docs" && <>
+            <div className="card" style={{padding:20, textAlign:'center', borderStyle:'dashed', borderColor:'var(--gold)', marginBottom:12}}>
+              <div style={{fontSize:24, marginBottom:10}}>📄</div>
+              <div className="clabel" style={{marginBottom:15}}>Upload Travel Documents</div>
+              <input type="file" id="doc-up" style={{display:'none'}} onChange={(e)=>showToast(`Uploading ${e.target.files[0]?.name}...`)} />
+              <button className="auth-btn" style={{margin:'0 auto', width:'auto', padding:'10px 20px'}} onClick={()=>document.getElementById('doc-up').click()}>
+                Select PDF or Image
+              </button>
+              <div style={{fontSize:10, color:'var(--muted)', marginTop:12}}>Tickets, Visas, and Hotel Confirmations</div>
+            </div>
             <div className="doc-stats">
               <div className="dstat" style={{background:"rgba(74,140,92,.08)",borderColor:"rgba(74,140,92,.28)"}}>
                 <div className="dstat-n" style={{color:"var(--greenl)"}}>{readyDocs}</div><div className="dstat-l">Ready</div>
