@@ -3,8 +3,27 @@ import { supabase } from "./supabase";
 
 /* ─── COMPONENTS ─── */
 function Auth() {
+  const hasKeys = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY;
+  
   const signInWithGoogle = () => supabase.auth.signInWithOAuth({ provider: 'google' });
   const signInWithApple = () => supabase.auth.signInWithOAuth({ provider: 'apple' });
+
+  if (!hasKeys) {
+    return (
+      <div className="auth-scr">
+        <div className="auth-card" style={{borderColor:'var(--amber)'}}>
+          <h1 className="auth-h1" style={{color:'var(--amberl)'}}>Connection Required</h1>
+          <p className="auth-p">To enable Sign-In and Cloud Storage, please add your <strong>Supabase Keys</strong> to Vercel Environment Variables.</p>
+          <div style={{textAlign:'left', background:'rgba(0,0,0,0.2)', padding:15, borderRadius:12, fontSize:11, marginBottom:20}}>
+            <div style={{color:'var(--goldl)', marginBottom:4}}>Required Variables:</div>
+            <code style={{display:'block', color:'var(--cream)', marginBottom:4}}>VITE_SUPABASE_URL</code>
+            <code style={{display:'block', color:'var(--cream)'}}>VITE_SUPABASE_ANON_KEY</code>
+          </div>
+          <button className="auth-btn" onClick={()=>window.location.reload()}>I've added the keys, reload app</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-scr">
